@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use nzk-health, please cite it as below."
+type: software
+title: "nzk-health: South Korea's health baseline for APHIAM"
+abstract: >-
+  Builds district population and all-cause baseline mortality rates for South Korea from
+  KOSIS tables, on the 229 admin units of the 2021 districts, with the Korean
+  concentration-response functions APHIAM runs as sensitivity CRFs.
+authors:
+  - family-names: Hong
+    given-names: Yehyun
+license: MIT
+repository-code: "https://github.com/yh7649/nzk-health"
+version: 0.2.0

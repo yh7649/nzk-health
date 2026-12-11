@@ -1,0 +1,57 @@
+[build-system]
+requires = ["flit_core >=3.2,<4"]
+build-backend = "flit_core.buildapi"
+
+[project]
+name = "nzk-health"
+version = "0.2.0"
+description = "South Korea's health baseline for APHIAM: district population and baseline mortality rates from KOSIS"
+authors = [
+  { name = "Yehyun Hong" },
+]
+license = { file = "LICENSE" }
+readme = "README.md"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+]
+requires-python = ">=3.11"
+# Pins match APHIAM where shared, so the two install into one environment.
+dependencies = [
+    "pandas==3.0.3",
+    "numpy==2.4.6",
+    "geopandas==1.1.4",
+    "requests==2.34.2",
+    "urllib3==2.7.0",
+    "python-dotenv==1.2.2",
+]
+
+[project.scripts]
+nzk-health = "nzk_health.run.cli:main"
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.0.3",
+    "ruff==0.15.16",
+]
+
+[tool.flit.module]
+name = "nzk_health"
+
+[tool.flit.sdist]
+include = ["src/nzk_health/reference/*.csv"]
+
+[tool.ruff]
+line-length = 99
+src = ["src"]
+include = ["pyproject.toml", "src/**/*.py", "tests/**/*.py"]
+
+[tool.ruff.lint]
+extend-select = ["I"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["nzk_health"]
+force-sort-within-sections = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
