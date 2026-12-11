@@ -43,8 +43,8 @@ one pass.
 
 ## Release
 
-`pyproject.toml` says 0.2.0. Once it is published, APHIAM's `configs/regions/korea.yaml`
-moves its pin from `335793e` to the release commit.
+`pyproject.toml` says 0.3.0. Once it is published, APHIAM's `configs/regions/korea.yaml`
+moves its pin to the release commit.
 
 ## KOSIS covariates for the research repository
 

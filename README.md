@@ -36,21 +36,21 @@ districts (boundary harmonization) and writes the health baseline to
 the boundary harmonization works. [`docs/data_provenance.md`](docs/data_provenance.md) lists
 the sources and their terms.
 
-## Changes in 0.2.0
+## Changes in 0.3.0
 
-- KOSIS publishes no district projection for 전라남도 or 세종. From 2025 their 23 admin units
-  now follow KOSIS's province projection (`DT_1BPB001`, medium scenario), each with its 2024
-  share of its province by age band (health-P3 (unprojected-admin-units-scaled-by-province)).
-  0.1.0 held their 2024 population.
-- Earlier versions held 광주's five gu at 2024 by mistake. KOSIS projects them under
-  seven-digit codes, which the build dropped. 0.2.0 reads them, and any other row with data
-  whose code is not five digits and is not listed now stops the build (health-A3
-  (boundary-harmonization-rules)).
-- `population.csv`'s `source` values are `registered`, `projected` and
-  `province_projected_2024_share`. The HRAPIE CRF's ID is `hoek_2013_hrapie_all_cause`.
-- A KOSIS API key that KOSIS rejects now gives a message that says to check it in `.env`,
-  instead of a traceback.
-- The repository has a `CITATION.cff` and a Licenses section below.
+- Baseline mortality rates now run to 2100. After 2024, each admin unit and age band keeps its
+  2024 rate times the change in Korea's death rate for that band in the UN's World Population
+  Prospects 2024, medium variant (health-M3 (mortality-after-2024-follows-wpp)). 0.2.0 stopped
+  at 2024, and APHIAM held 2024's rates for every later year.
+- `nzk-health build --end-year` sets the last year of the rates (2100 by default and at most).
+- `mortality.csv` has an optional `source` column: `registered`, or
+  `wpp2024_scaled_2024_rate` for the scaled years, which have no `deaths`.
+- The package ships Korea's WPP 2024 death rates by year and age band
+  (`reference/wpp2024_korea_death_rates.csv`). `nzk-health wpp-rates` remakes them from the
+  UN's files.
+- The projected population years follow the coverage of KOSIS's district projection, stated
+  once in `scrape/kosis.py`. Population still ends in 2042, and APHIAM carries it on with
+  GCAM's population.
 
 No required column changed its name, type, unit or meaning, so the schema stays
 `aphiam/health-baseline/1`.
