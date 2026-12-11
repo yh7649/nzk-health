@@ -28,7 +28,7 @@ districts (boundary harmonization) and writes the health baseline to
 | File | Contents |
 |---|---|
 | `admin_units.geojson` | 229 districts (`admin_level: district`, parent level `province`): `admin_id` (`KOR-<KOSTAT code>`), `admin_name`, `admin_code`, `province_id`, `province_name`, WGS84 polygons |
-| `population.csv` | `admin_id, year, age_band, population, source`: resident registration 2015–2024, KOSIS projection 2025–2042. APHIAM carries population past 2042 with GCAM's |
+| `population.csv` | `admin_id, year, age_band, population, source`: resident registration 2015–2024, KOSIS projection 2025–2042. APHIAM is to carry population past 2042 with GCAM's (aphiam-H7) and holds 2042's shares until then (aphiam-H6) |
 | `mortality.csv` | `admin_id, year, age_band, endpoint, rate_per_person, deaths, source`: all-cause baseline mortality rates, registered 2015–2024, then each 2024 rate scaled by Korea's WPP 2024 death rate for its age band, 2025–2100 |
 | `crfs.csv` | Korean concentration-response functions (CRFs), all sensitivity CRFs for APHIAM: three from Korean cohort studies (Byun et al. 2024, Kim et al. 2020, Lim et al. 2020) and the WHO HRAPIE / Hoek et al. 2013 coefficient, as Kim et al. 2025 use it |
 
@@ -49,8 +49,9 @@ the sources and their terms.
   (`reference/wpp2024_korea_death_rates.csv`). `nzk-health wpp-rates` remakes them from the
   UN's files.
 - The projected population years follow the coverage of KOSIS's district projection, stated
-  once in `scrape/kosis.py`. Population still ends in 2042, and APHIAM carries it on with
-  GCAM's population.
+  once in `scrape/kosis.py`. Population still ends in 2042. APHIAM is to carry it on with
+  GCAM's population (aphiam-H7), and until that is in APHIAM's code it holds 2042's shares
+  (aphiam-H6).
 
 No required column changed its name, type, unit or meaning, so the schema stays
 `aphiam/health-baseline/1`.

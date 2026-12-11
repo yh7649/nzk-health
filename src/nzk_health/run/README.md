@@ -6,8 +6,9 @@
 and the boundary file if they are missing and assigns every KOSIS row to the 2021 admin
 units. Then it builds population and baseline mortality rates, through `--end-year` (2100 by
 default) for the rates, and writes the health baseline APHIAM reads. `nzk-health wpp-rates`
-remakes the packaged table of Korea's WPP 2024 death rates from the UN's files, for review. Each output records which nzk-health wrote it (`provenance.py`), so APHIAM can
-check the output against the commit its region config pins.
+remakes the packaged table of Korea's WPP 2024 death rates from the UN's files, for review.
+Each output records which nzk-health wrote it (`provenance.py`), so APHIAM can check the
+output against the commit its region config pins.
 
 ## Reads
 

@@ -199,8 +199,7 @@ def write_health_baseline(
             "rate is its last registered rate times the change in Korea's death rate for that "
             "band in the UN's World Population Prospects 2024 (medium variant). These rows "
             "have no deaths, and their `source` says so.",
-            "Population stops at the last year of KOSIS's district projection. APHIAM carries "
-            "it on with GCAM's population.",
+            "Population stops at the last year of KOSIS's district projection.",
             "crfs.csv holds Korean sensitivity CRFs (three from Korean cohort studies and the "
             "WHO HRAPIE / Hoek et al. 2013 coefficient) beside APHIAM's own.",
         ],

@@ -16,7 +16,8 @@ APHIAM's `docs/schemas/health-baseline.md` gives the region-neutral layout, with
 optional columns. This page says what Korea puts in it.
 
 The manifest's `citations` list the four KOSIS tables, the boundary map, the UN's World
-Population Prospects 2024 and the five papers behind the Korean CRFs. APHIAM copies them into each run's bibliography.
+Population Prospects 2024 and the five papers behind the Korean CRFs. APHIAM copies them into
+each run's bibliography.
 
 ## The admin units
 
@@ -110,16 +111,17 @@ assigned.
   province the admin units' shares stay at 2024's, so a county ageing faster than its province
   is not seen (health-P3 (unprojected-admin-units-scaled-by-province)).
 - **Population projections end in 2042.** This package does not extend them. For later
-  model years APHIAM carries population on with GCAM's (aphiam-H7), and until that is in
-  APHIAM's code it holds 2042's shares (aphiam-H6).
+  model years APHIAM is to carry population on with GCAM's (aphiam-H7), and until that is
+  in APHIAM's code it holds 2042's shares (aphiam-H6).
 - **Baseline mortality rates after 2024 follow one national trend.** Every admin unit keeps
   its 2024 rate in each age band and moves with Korea's WPP 2024 rate for that band, so
   districts do not converge or diverge after 2024. Single-year rates are noisy in small
   districts, and a 2024 rate of zero (553 admin unit and age band cells, 423 of them under
   age 20) stays zero. Still, each year keeps its own rates, because a pooled average would mix
   in the COVID-19 deaths of 2022 (health-M2 (single-year-mortality-rates)). WPP rounds deaths
-  to the person, so the bands under 15 move a few percent from year to year late in the
-  century.
+  to the person, so the bands under 35 move up and down by a few percent from year to year,
+  mostly after 2060. 20-24, 25-29 and 30-34 are inside APHIAM's CRF ages, but their deaths
+  are few.
 - **Only all-cause mortality.** Non-accidental and NCD+LRI rates by age and district are
   not in public KOSIS tables, so CRFs on those endpoints (Byun et al. 2024 here, GEMM in APHIAM)
   are reported as blocked.

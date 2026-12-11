@@ -8,8 +8,9 @@ It writes them, with the admin units and the Korean CRFs, as the health baseline
 population, and the baseline mortality rates as y0 in its health impact function.
 
 Population runs to the last year of KOSIS's district projection, 2042. This package does not
-extend it, because APHIAM carries population on with GCAM's (aphiam-H7). Baseline mortality
-rates are registered through 2024. After that they follow Korea's death rates in the UN's World
+extend it. APHIAM is to carry population on with GCAM's (aphiam-H7), and until that is in
+APHIAM's code it holds 2042's shares (aphiam-H6). Baseline mortality rates are registered
+through 2024. After that they follow Korea's death rates in the UN's World
 Population Prospects 2024 up to the end year the build asks for, 2100 by default.
 
 ## Reads

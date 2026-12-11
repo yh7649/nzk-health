@@ -21,12 +21,36 @@ what the code already did. Each stays decided until the project owner confirms o
   rate for all of 80+, which counts that growing share, so the band's rate already reflects
   it. A split would still let a CRF or a report treat the oldest ages apart. KOSIS's mortality
   table has 80-84, 85-89 and 90+. A split needs the projection to give the same bands and
-  APHIAM to accept bands past 80+. It is open for the PIs.
+  APHIAM to accept bands past 80+. It is open for the project owner.
 - **The details of health-M3** (mortality-after-2024-follows-wpp). The project owner chose to
   scale by WPP 2024. How a band's WPP rate is formed, the packaged table and the other
   details in its notes were settled by Claude on his delegation and await his review. The
   largest is 80+: counting the growing share over 85, Korea's 80+ rate falls 9% from 2024 to
-  2100, while holding 2024's age mix within 80+ would make it fall 56%.
+  2100, while holding 2024's age mix within 80+ would make it fall 56%. Three more are listed
+  here so he sees them.
+  - The join at 2024 keeps the level but not the slope. Up to 2024 each series moves with its
+    registered year-to-year change, and after it with WPP's, so it is continuous at 2024 but
+    has a kink there. He asked for joins that are continuous and differentiable. Matching the
+    slope would carry one year's noise in the registered rates forward (health-M2), so the
+    code does not try.
+  - WPP and KOSIS agree on Korea's 2024 deaths (357,949 against 358,541) but not on their
+    spread over ages. WPP's 2024 rate over the registered national rate is 0.86 at 0-4, 0.40
+    at 15-19, 0.36 at 20-24, 0.32 at 25-29, 0.39 at 30-34, 0.55 at 40-44, 1.38 at 65-69, 1.22
+    at 75-79 and 0.95 at 80+. Only WPP's change since 2024 enters the output, never its
+    level. Still, the trends for ages 15 to 49 come from a modelled age pattern up to three
+    times lower than Korea's registered one.
+  - WPP rounds deaths to the person, so the bands under 35 move up and down by a few percent
+    from year to year, mostly after 2060. 20-24, 25-29 and 30-34 are inside APHIAM's CRF
+    ages. Their deaths are few, so the effect on results is small.
+- **The 0-4 rate is too high** (pre-existing, from `aggregate_age_mortality` in
+  `scrape/kosis.py`). KOSIS publishes a rate for ages 0 and 1-4, and the build turns each
+  into a denominator as deaths over rate. A sub-band with no deaths gives no denominator, so
+  a district with an infant death but none at ages 1-4 divides by its infants alone. In the
+  2024 build, the 0-4 rates times registered population give 1,511 deaths against 717
+  registered, and a district's 0-4 rate reaches 0.0198 per person. Since health-M3 these 2024
+  rates are carried to 2100. APHIAM applies no CRF below age 20 (health-C4), so attributable
+  deaths do not change, but the published `mortality.csv` is wrong for 0-4. A fix would take
+  a zero-death sub-band's denominator from the population table.
 
 ## English term for 행정동
 

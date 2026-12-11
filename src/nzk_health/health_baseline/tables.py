@@ -17,8 +17,9 @@ last registered share of its province in each age band, times the medium scenari
 projection as it is. APHIAM uses this table only to split GCAM's national
 population across admin units and ages. Each admin unit's share matters, not its level.
 
-Population stops at the district projection's last year (2042). APHIAM carries it on with
-GCAM's population (aphiam-H7), so this package does not extend it. Baseline mortality rates
+Population stops at the district projection's last year (2042), and this package does not
+extend it. APHIAM is to carry it on with GCAM's population (aphiam-H7), and until that is in
+APHIAM's code it holds 2042's shares (aphiam-H6). Baseline mortality rates
 are registered through the last historical year. After it, each admin unit and age band keeps
 its last registered rate times the change in Korea's death rate for that band in the UN's
 World Population Prospects 2024, up to the end year asked for (2100 by default).
