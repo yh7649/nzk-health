@@ -8,10 +8,12 @@ import pytest
 from nzk_health.health_baseline import tables
 from nzk_health.health_baseline.tables import (
     AGE_BANDS,
+    END_YEAR,
     HISTORICAL_YEARS,
     PROJECTED_YEARS,
     HealthBaselineError,
 )
+from nzk_health.scrape.kosis import DATASETS
 
 
 def _grid(codes: list[str], years: tuple[int, ...], value: float, source: str) -> pd.DataFrame:
@@ -117,3 +119,75 @@ def test_mortality_rates_are_per_person_and_cover_every_admin_unit(
     assert mortality["rate_per_person"].eq(0.002).all()
     assert mortality["endpoint"].eq("all_cause").all()
     assert report["share_of_national_deaths_minus_one"][2021] == 0.0
+    assert mortality["source"].eq("registered").all()
+
+
+def test_projected_population_years_follow_the_district_projection() -> None:
+    assert PROJECTED_YEARS[0] == HISTORICAL_YEARS[-1] + 1
+    assert PROJECTED_YEARS[-1] == DATASETS["population-projection-age"].last_year
+
+
+def _registered_mortality(codes: list[str], rate: float) -> pd.DataFrame:
+    return pd.DataFrame(
+        [
+            {
+                "admin_code": c,
+                "year": y,
+                "age_band": a,
+                "endpoint": "all_cause",
+                "deaths": 3.0,
+                "rate_per_person": rate,
+                "source": "registered",
+            }
+            for c in codes
+            for y in HISTORICAL_YEARS
+            for a in AGE_BANDS
+        ]
+    )
+
+
+def _wpp(last_year: int) -> pd.DataFrame:
+    """A national death rate that falls by 1% a year from 0.01, the same in every band."""
+    return pd.DataFrame(
+        [
+            {"year": y, "age_band": a, "rate_per_person": 0.01 * 0.99 ** (y - 2024)}
+            for y in range(2024, last_year + 1)
+            for a in AGE_BANDS
+        ]
+    )
+
+
+def test_mortality_after_the_last_registered_year_follows_wpp(
+    admin_units: pd.DataFrame,
+) -> None:
+    codes = admin_units["admin_code"].tolist()
+    registered = _registered_mortality(codes, 0.002)
+    scaled = tables.scaled_by_wpp(registered, _wpp(END_YEAR))
+    assert sorted(scaled["year"].unique()) == list(range(HISTORICAL_YEARS[-1] + 1, END_YEAR + 1))
+    assert len(scaled) == len(codes) * len(AGE_BANDS) * (END_YEAR - HISTORICAL_YEARS[-1])
+    by_year = scaled.groupby("year")["rate_per_person"].first()
+    assert by_year[2025] == pytest.approx(0.002 * 0.99)
+    assert by_year[2100] == pytest.approx(0.002 * 0.99**76)
+    assert scaled["deaths"].isna().all()
+    assert scaled["source"].eq(f"wpp2024_scaled_{HISTORICAL_YEARS[-1]}_rate").all()
+    assert list(scaled.columns) == list(registered.columns)
+
+
+def test_mortality_follows_each_bands_own_wpp_change(admin_units: pd.DataFrame) -> None:
+    codes = admin_units["admin_code"].tolist()
+    wpp = _wpp(2030)
+    wpp.loc[wpp["age_band"].eq("80+") & wpp["year"].eq(2030), "rate_per_person"] *= 2
+    scaled = tables.scaled_by_wpp(_registered_mortality(codes, 0.05), wpp, end_year=2030)
+    last = scaled.loc[scaled["year"].eq(2030)].groupby("age_band")["rate_per_person"].first()
+    assert last["80+"] == pytest.approx(2 * last["75-79"])
+
+
+def test_mortality_stops_at_the_end_year_asked_for(admin_units: pd.DataFrame) -> None:
+    codes = admin_units["admin_code"].tolist()
+    registered = _registered_mortality(codes, 0.002)
+    assert tables.scaled_by_wpp(registered, _wpp(2100), end_year=2050)["year"].max() == 2050
+    assert tables.scaled_by_wpp(registered, _wpp(2100), end_year=2024).empty
+    with pytest.raises(HealthBaselineError, match="lack"):
+        tables.scaled_by_wpp(registered, _wpp(2060), end_year=2070)
+    with pytest.raises(HealthBaselineError, match="before"):
+        tables.scaled_by_wpp(registered, _wpp(2100), end_year=2020)

@@ -17,13 +17,20 @@ last registered share of its province in each age band, times the medium scenari
 projection as it is. APHIAM uses this table only to split GCAM's national
 population across admin units and ages. Each admin unit's share matters, not its level.
 
-Reads: the normalized KOSIS tables under ``data/interim/kosis/``, and the crosswalk and the
-admin units from ``admin_units/``.
+Population stops at the district projection's last year (2042). APHIAM carries it on with
+GCAM's population (aphiam-H7), so this package does not extend it. Baseline mortality rates
+are registered through the last historical year. After it, each admin unit and age band keeps
+its last registered rate times the change in Korea's death rate for that band in the UN's
+World Population Prospects 2024, up to the end year asked for (2100 by default).
+
+Reads: the normalized KOSIS tables under ``data/interim/kosis/``, the crosswalk and the
+admin units from ``admin_units/``, and Korea's WPP 2024 death rates from ``wpp.py``.
 Writes: nothing (returns the tables to ``run/cli.py``).
 Decisions: health-P1 (population-years-2015-to-2042), health-P2 (registered-population-at-year-end),
 health-P3 (unprojected-admin-units-scaled-by-province), health-P4 (population-source-registered),
 health-P5 (five-year-age-bands-both-sexes), health-A4 (national-total-within-half-percent),
-health-M1 (baseline-mortality-rates-from-kosis), health-M2 (single-year-mortality-rates).
+health-M1 (baseline-mortality-rates-from-kosis), health-M2 (single-year-mortality-rates),
+health-M3 (mortality-after-2024-follows-wpp).
 """
 
 from __future__ import annotations
@@ -33,11 +40,30 @@ from pathlib import Path
 import pandas as pd
 
 from nzk_health.admin_units.districts import harmonize
+from nzk_health.scrape.kosis import DATASETS
 
 AGE_BANDS = tuple(f"{low}-{low + 4}" for low in range(0, 80, 5)) + ("80+",)
 HISTORICAL_YEARS = tuple(range(2015, 2025))
-PROJECTED_YEARS = tuple(range(HISTORICAL_YEARS[-1] + 1, 2043))
+# Every year KOSIS's district projection (DT_1BPB002E) covers after the historical years. Its
+# coverage is stated once, in scrape/kosis.py.
+PROJECTED_YEARS = tuple(
+    range(HISTORICAL_YEARS[-1] + 1, DATASETS["population-projection-age"].last_year + 1)
+)
+# The last year baseline mortality rates reach unless the build asks for another. It is WPP
+# 2024's last year and the end of the scenarios the PIs asked for.
+END_YEAR = 2100
 NATIONAL_TOLERANCE = 0.005
+
+
+MORTALITY_COLUMNS = [
+    "admin_code",
+    "year",
+    "age_band",
+    "endpoint",
+    "deaths",
+    "rate_per_person",
+    "source",
+]
 
 
 class HealthBaselineError(ValueError):
@@ -222,6 +248,43 @@ def mortality_table(
         out.groupby("year")["deaths"].sum(), table, "deaths", "deaths"
     )
     out["endpoint"] = "all_cause"
-    out = out[["admin_code", "year", "age_band", "endpoint", "deaths", "rate_per_person"]]
+    out["source"] = "registered"
+    out = out[MORTALITY_COLUMNS]
     _complete(out, admin_units, HISTORICAL_YEARS, "mortality")
     return out.sort_values(["admin_code", "year", "age_band"], ignore_index=True), report
+
+
+def scaled_by_wpp(
+    registered: pd.DataFrame, wpp_rates: pd.DataFrame, end_year: int = END_YEAR
+) -> pd.DataFrame:
+    """health-M3 (mortality-after-2024-follows-wpp): for each year after the last registered
+    one, each admin unit and age band's last registered rate times Korea's WPP 2024 death rate
+    for that band in that year over the band's rate in the last registered year.
+
+    The ratio is 1 in the last registered year, so the series has no step at the join. The
+    rows have no deaths, because none are registered.
+    """
+    last = int(registered["year"].max())
+    if end_year < last:
+        raise HealthBaselineError(f"the end year {end_year} is before {last}, the last registered")
+    wpp = wpp_rates.set_index(["year", "age_band"])["rate_per_person"]
+    years = range(last + 1, end_year + 1)
+    absent = sorted({last, *years} - set(wpp.index.get_level_values("year")))
+    if absent:
+        raise HealthBaselineError(
+            f"Korea's WPP 2024 death rates lack {absent[:5]} (they cover "
+            f"{wpp.index.get_level_values('year').min()} to "
+            f"{wpp.index.get_level_values('year').max()})"
+        )
+    ratio = wpp.div(wpp.xs(last, level="year"), level="age_band").rename("ratio").reset_index()
+    ratio = ratio.loc[ratio["year"].isin(years)]
+    base = registered.loc[registered["year"].eq(last)].drop(columns=["year", "deaths", "source"])
+    out = base.merge(ratio, on="age_band")
+    out["rate_per_person"] = out["rate_per_person"] * out["ratio"]
+    if out["rate_per_person"].ge(1).any():
+        raise HealthBaselineError("a scaled baseline mortality rate reaches 1 per person")
+    out["deaths"] = float("nan")
+    out["source"] = f"wpp2024_scaled_{last}_rate"
+    return out[MORTALITY_COLUMNS].sort_values(
+        ["admin_code", "year", "age_band"], ignore_index=True
+    )

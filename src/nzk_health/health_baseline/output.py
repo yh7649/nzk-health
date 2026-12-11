@@ -25,6 +25,7 @@ import pandas as pd
 
 from nzk_health.admin_units.boundaries import LICENSE, URL, file_sha256
 from nzk_health.config.paths import REFERENCE_DIR
+from nzk_health.health_baseline import wpp
 from nzk_health.health_baseline.tables import AGE_BANDS
 from nzk_health.run.provenance import producer
 
@@ -55,7 +56,8 @@ def _article(authors: list[str], year: int, title: str, journal: str, doi: str) 
 
 
 # The references APHIAM puts in a run's bibliography: the four KOSIS tables, the boundary
-# map, and the papers behind each Korean CRF (the DOIs in korean_crfs.csv's source_url).
+# map, WPP 2024, and the papers behind each Korean CRF (the DOIs in korean_crfs.csv's
+# source_url).
 CITATIONS: list[dict[str, Any]] = [
     {
         "type": "dataset",
@@ -77,6 +79,16 @@ CITATIONS: list[dict[str, Any]] = [
         "title": "admdongkor: administrative boundaries of Korea, version 2021-10-01",
         "source": "GitHub, from Statistics Korea SGIS boundaries",
         "url": "https://github.com/vuski/admdongkor",
+    },
+    {
+        "type": "dataset",
+        "authors": [
+            "United Nations, Department of Economic and Social Affairs, Population Division"
+        ],
+        "year": 2024,
+        "title": "World Population Prospects 2024, Online Edition",
+        "source": "United Nations",
+        "url": "https://population.un.org/wpp/",
     },
     _article(
         ["Byun, G.", "et al."],
@@ -152,7 +164,7 @@ def write_health_baseline(
         ["admin_id", "year", "age_band", "population", "source"]
     ].to_csv(paths["population"], index=False)
     mortality.assign(admin_id=admin_id(mortality["admin_code"]))[
-        ["admin_id", "year", "age_band", "endpoint", "rate_per_person", "deaths"]
+        ["admin_id", "year", "age_band", "endpoint", "rate_per_person", "deaths", "source"]
     ].to_csv(paths["mortality"], index=False)
     shutil.copyfile(KOREAN_CRFS, paths["crfs"])
 
@@ -182,7 +194,13 @@ def write_health_baseline(
             "registered share of their province in each age band, times KOSIS's province "
             "projection. Their rows say so in `source`.",
             "Baseline mortality rates are all-cause deaths by residence over KOSIS's own "
-            "denominators.",
+            "denominators, through the last registered year.",
+            "After the last registered year, each admin unit and age band's baseline mortality "
+            "rate is its last registered rate times the change in Korea's death rate for that "
+            "band in the UN's World Population Prospects 2024 (medium variant). These rows "
+            "have no deaths, and their `source` says so.",
+            "Population stops at the last year of KOSIS's district projection. APHIAM carries "
+            "it on with GCAM's population.",
             "crfs.csv holds Korean sensitivity CRFs (three from Korean cohort studies and the "
             "WHO HRAPIE / Hoek et al. 2013 coefficient) beside APHIAM's own.",
         ],
@@ -195,6 +213,12 @@ def write_health_baseline(
                 "url": "https://kosis.kr/openapi/",
             },
             {"name": "admdongkor 2021-10-01 행정동 boundaries", "url": URL, "license": LICENSE},
+            {
+                "name": "UN World Population Prospects 2024 (medium variant), Korea's deaths "
+                "and population by age, as death rates by age band",
+                "files": [wpp.BASE_URL + filename for filename, _ in wpp.FILES.values()],
+                "license": wpp.LICENSE,
+            },
         ],
     }
     manifest_path = output_dir / "manifest.json"

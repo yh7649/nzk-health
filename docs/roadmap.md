@@ -16,10 +16,17 @@ what the code already did. Each stays decided until the project owner confirms o
   national projection does, districts with many foreign residents jump in share between 2024
   and 2025. One build would show whether it does.
 - **Splitting 80+** (health-P5 (five-year-age-bands-both-sexes)). Within 80+, the share over
-  85 grows as Korea ages, and its death rates are several times those of 80-84. Holding
-  2024's 80+ rate therefore understates deaths over 80 in later years. KOSIS's mortality
+  85 grows as Korea ages, and its death rates are several times those of 80-84. Since
+  health-M3 (mortality-after-2024-follows-wpp), the 80+ rate after 2024 follows WPP 2024's
+  rate for all of 80+, which counts that growing share, so the band's rate already reflects
+  it. A split would still let a CRF or a report treat the oldest ages apart. KOSIS's mortality
   table has 80-84, 85-89 and 90+. A split needs the projection to give the same bands and
-  APHIAM to accept bands past 80+.
+  APHIAM to accept bands past 80+. It is open for the PIs.
+- **The details of health-M3** (mortality-after-2024-follows-wpp). The project owner chose to
+  scale by WPP 2024. How a band's WPP rate is formed, the packaged table and the other
+  details in its notes were settled by Claude on his delegation and await his review. The
+  largest is 80+: counting the growing share over 85, Korea's 80+ rate falls 9% from 2024 to
+  2100, while holding 2024's age mix within 80+ would make it fall 56%.
 
 ## English term for 행정동
 

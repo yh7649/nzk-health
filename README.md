@@ -28,8 +28,8 @@ districts (boundary harmonization) and writes the health baseline to
 | File | Contents |
 |---|---|
 | `admin_units.geojson` | 229 districts (`admin_level: district`, parent level `province`): `admin_id` (`KOR-<KOSTAT code>`), `admin_name`, `admin_code`, `province_id`, `province_name`, WGS84 polygons |
-| `population.csv` | `admin_id, year, age_band, population, source`: resident registration 2015–2024, KOSIS projection 2025–2042 |
-| `mortality.csv` | `admin_id, year, age_band, endpoint, rate_per_person, deaths`: all-cause baseline mortality rates, 2015–2024 |
+| `population.csv` | `admin_id, year, age_band, population, source`: resident registration 2015–2024, KOSIS projection 2025–2042. APHIAM carries population past 2042 with GCAM's |
+| `mortality.csv` | `admin_id, year, age_band, endpoint, rate_per_person, deaths, source`: all-cause baseline mortality rates, registered 2015–2024, then each 2024 rate scaled by Korea's WPP 2024 death rate for its age band, 2025–2100 |
 | `crfs.csv` | Korean concentration-response functions (CRFs), all sensitivity CRFs for APHIAM: three from Korean cohort studies (Byun et al. 2024, Kim et al. 2020, Lim et al. 2020) and the WHO HRAPIE / Hoek et al. 2013 coefficient, as Kim et al. 2025 use it |
 
 [`docs/health_baseline.md`](docs/health_baseline.md) says what APHIAM may rely on and how
@@ -82,9 +82,9 @@ health impact function stay in APHIAM.
 | `src/nzk_health/run/` | `nzk-health build` (`cli.py`) and the producer stamp every manifest carries (`provenance.py`) |
 | `src/nzk_health/scrape/` | The KOSIS collector for the four tables the health baseline reads (`kosis.py`) |
 | `src/nzk_health/admin_units/` | The pinned 2021 행정동 map, its KOSTAT/MOIS code crosswalk and the 229 admin units (`boundaries.py`), and the assignment of every KOSIS row of any year to them (`districts.py`) |
-| `src/nzk_health/health_baseline/` | Population and baseline mortality rates by admin unit, age band and year (`tables.py`), and the files APHIAM reads (`output.py`) |
+| `src/nzk_health/health_baseline/` | Population and baseline mortality rates by admin unit, age band and year (`tables.py`), Korea's WPP 2024 death rates (`wpp.py`), and the files APHIAM reads (`output.py`) |
 | `src/nzk_health/config/` | Where the reference tables and the workspace are (`paths.py`) |
-| `src/nzk_health/reference/` | The Korean CRFs and their evidence |
+| `src/nzk_health/reference/` | The Korean CRFs and their evidence, and Korea's WPP 2024 death rates |
 | `docs/` | The health baseline for APHIAM (`health_baseline.md`), data provenance (`data_provenance.md`), the decision log (`decisions.csv`) and open work (`roadmap.md`) |
 | `tests/` | `make test`, one file per module (`test_<step>_<module>.py`) |
 
@@ -98,11 +98,13 @@ current directory unless `NZK_HEALTH_HOME` names another.
 
 The code and the project's own documentation are under the MIT license ([`LICENSE`](LICENSE)).
 The MIT license does not cover third-party data. The packaged reference tables
-(`src/nzk_health/reference/`) carry values taken from published papers:
+(`src/nzk_health/reference/`) carry values taken from published papers and from the UN's
+World Population Prospects 2024:
 
 | Table | Third-party content | Source | License or attribution |
 |---|---|---|---|
 | `korean_crfs.csv` and `korean_crf_evidence.csv` | Hazard ratios and β per µg/m³ with their 95% CIs, age ranges and counterfactuals of four Korean CRFs | Byun et al. 2024, Kim et al. 2020, Lim et al. 2020, Kim et al. 2025 (Table 2) and Hoek et al. 2013. Each row gives its `source_url` | Published facts, cited. The HRAPIE row's β 95% CI is not a published number. It is a normal approximation derived from Hoek et al. (2013)'s 95% interval (4.1-8.4% per 10 µg/m³): 0.006015 ± 1.96 × 0.001033, where 0.001033 is that interval's standard error on the log scale (see `src/nzk_health/reference/README.md`) |
+| `wpp2024_korea_death_rates.csv` | Korea's deaths, mid-year population and death rate by year (2024 to 2100) and age band | United Nations, Department of Economic and Social Affairs, Population Division (2024). World Population Prospects 2024, Online Edition (medium variant) | CC BY 3.0 IGO. Changed from the UN's files: Korea only, WPP's ages summed into this package's age bands, and deaths divided by population |
 
 The data the build downloads are not packaged. Both sources allow redistribution with credit.
 
@@ -115,7 +117,8 @@ The data the build downloads are not packaged. Both sources allow redistribution
 - **vuski/admdongkor** `ver20211001`, CC BY 4.0, from Statistics Korea SGIS boundaries under
   KOGL Type 1. Its `LICENSE-DATA` (section 3) asks users to keep this notice: "This data is derived from administrative-dong boundaries released by Statistics Korea SGIS (https://sgis.kostat.go.kr) under KOGL Type 1, modified by vuski/admdongkor (https://github.com/vuski/admdongkor), distributed under CC BY 4.0."
 
-The health baseline is built from both, so credit KOSIS and admdongkor when you publish it.
+The health baseline is built from both and from the packaged WPP 2024 table, so credit KOSIS,
+admdongkor and the UN's World Population Prospects 2024 when you publish it.
 
 ## Development
 

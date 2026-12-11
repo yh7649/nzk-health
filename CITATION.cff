@@ -5,7 +5,9 @@ title: "nzk-health: South Korea's health baseline for APHIAM"
 abstract: >-
   Builds district population and all-cause baseline mortality rates for South Korea from
   KOSIS tables, on the 229 admin units of the 2021 districts, with the Korean
-  concentration-response functions APHIAM runs as sensitivity CRFs.
+  concentration-response functions APHIAM runs as sensitivity CRFs. After 2024 the baseline
+  mortality rates follow Korea's death rates in the UN's World Population Prospects 2024, to
+  2100.
 authors:
   - family-names: Hong
     given-names: Yehyun

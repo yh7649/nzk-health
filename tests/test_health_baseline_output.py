@@ -26,7 +26,7 @@ def test_health_baseline_manifest_names_every_file(
     codes = admin_units["admin_code"].tolist()
     population = _grid(codes, (2021,), 10.0, "registered")
     mortality = population.drop(columns=["population", "source"]).assign(
-        endpoint="all_cause", rate_per_person=0.001, deaths=1
+        endpoint="all_cause", rate_per_person=0.001, deaths=1, source="registered"
     )
     path = output.write_health_baseline(
         tmp_path, admin_units=admin_units, population=population, mortality=mortality, report={}
@@ -38,6 +38,16 @@ def test_health_baseline_manifest_names_every_file(
     assert set(manifest["files"]) == {"admin_units", "population", "mortality", "crfs"}
     written = pd.read_csv(tmp_path / "population.csv")
     assert written["admin_id"].str.startswith("KOR-").all()
+    assert list(pd.read_csv(tmp_path / "mortality.csv").columns) == [
+        "admin_id",
+        "year",
+        "age_band",
+        "endpoint",
+        "rate_per_person",
+        "deaths",
+        "source",
+    ]
+    assert any("World Population Prospects 2024" in c["title"] for c in manifest["citations"])
     crfs = pd.read_csv(tmp_path / "crfs.csv")
     assert crfs["specification_role"].isin({"primary", "sensitivity"}).all()
     assert crfs["crf_id"].is_unique

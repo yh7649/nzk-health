@@ -15,8 +15,8 @@ APHIAM reads `manifest.json` first and refuses it unless `schema` is
 APHIAM's `docs/schemas/health-baseline.md` gives the region-neutral layout, with required and
 optional columns. This page says what Korea puts in it.
 
-The manifest's `citations` list the four KOSIS tables, the boundary map and the five papers
-behind the Korean CRFs. APHIAM copies them into each run's bibliography.
+The manifest's `citations` list the four KOSIS tables, the boundary map, the UN's World
+Population Prospects 2024 and the five papers behind the Korean CRFs. APHIAM copies them into each run's bibliography.
 
 ## The admin units
 
@@ -39,7 +39,7 @@ the number after `KOR-` is the KOSTAT province code, not ISO 3166-2. Polygons ar
 | File | Columns | Years |
 |---|---|---|
 | `population.csv` | `admin_id, year, age_band, population, source` | 2015–2042 |
-| `mortality.csv` | `admin_id, year, age_band, endpoint, rate_per_person, deaths` | 2015–2024 |
+| `mortality.csv` | `admin_id, year, age_band, endpoint, rate_per_person, deaths, source` | 2015–2100 (to `--end-year`) |
 | `crfs.csv` | APHIAM's CRF columns (`crf_id`, `model_type`, `endpoint`, `beta_per_ugm3`, ...) | n/a |
 
 Age bands are `0-4`, `5-9`, ..., `75-79`, `80+`, both sexes together. `source` is
@@ -49,8 +49,16 @@ population is resident registration at year end (`DT_1B04006`). Before this rele
 values were `registered` and `held_from_2024_registered`, and before that `observed` and
 `held_from_2024_observed`. APHIAM never reads `source`, so these renames keep version 1.
 
-`endpoint` is `all_cause`. `rate_per_person` is the baseline mortality rate, KOSIS's death
-rate (`DT_1B80A18`) divided by 100,000.
+`endpoint` is `all_cause`. `rate_per_person` is the baseline mortality rate. Through 2024
+(`source` `registered`) it is KOSIS's death rate (`DT_1B80A18`) divided by 100,000, and
+`deaths` gives the registered deaths. From 2025 (`source` `wpp2024_scaled_2024_rate`) it is
+the admin unit and age band's 2024 rate times the change in Korea's death rate for that band
+since 2024 in the UN's World Population Prospects 2024, medium variant (health-M3
+(mortality-after-2024-follows-wpp)). These rows have no `deaths`. A band's WPP rate is the
+deaths of every WPP age inside it over their mid-year population, so the 80+ rate follows the
+share of people over 85 as it grows. The rates run to the build's `--end-year`, 2100 by
+default and at most, since WPP 2024 ends there. `source` is an optional column, so version 1
+stays.
 
 All four rows of `crfs.csv` have `specification_role` `sensitivity`. Each row's `notes`
 start with its sub-role (the main Korean cohort CRF, the lower Korean estimate, the
@@ -101,11 +109,17 @@ assigned.
   province it covers, and all admin units together equal its national total. Within each
   province the admin units' shares stay at 2024's, so a county ageing faster than its province
   is not seen (health-P3 (unprojected-admin-units-scaled-by-province)).
-- **Projections end in 2042.** APHIAM holds the last year's shares for later model years.
-- **Baseline mortality rates come from registered deaths for the historical years only,
-  2015–2024.** APHIAM holds the last year's rates for later years. Single-year rates are
-  noisy in small districts. Still, each year keeps its own rates, because a pooled average
-  would mix in the COVID-19 deaths of 2022 (health-M2 (single-year-mortality-rates)).
+- **Population projections end in 2042.** This package does not extend them. For later
+  model years APHIAM carries population on with GCAM's (aphiam-H7), and until that is in
+  APHIAM's code it holds 2042's shares (aphiam-H6).
+- **Baseline mortality rates after 2024 follow one national trend.** Every admin unit keeps
+  its 2024 rate in each age band and moves with Korea's WPP 2024 rate for that band, so
+  districts do not converge or diverge after 2024. Single-year rates are noisy in small
+  districts, and a 2024 rate of zero (553 admin unit and age band cells, 423 of them under
+  age 20) stays zero. Still, each year keeps its own rates, because a pooled average would mix
+  in the COVID-19 deaths of 2022 (health-M2 (single-year-mortality-rates)). WPP rounds deaths
+  to the person, so the bands under 15 move a few percent from year to year late in the
+  century.
 - **Only all-cause mortality.** Non-accidental and NCD+LRI rates by age and district are
   not in public KOSIS tables, so CRFs on those endpoints (Byun et al. 2024 here, GEMM in APHIAM)
   are reported as blocked.

@@ -19,7 +19,8 @@ Nothing.
 
 `paths.py` has two roots. `REFERENCE_DIR` holds the packaged, read-only tables
 (`src/nzk_health/reference/`). The workspace root holds everything a build makes, in
-`data/raw/` (downloads), `data/interim/` (normalized KOSIS tables) and
+`data/raw/` (downloads, with the WPP 2024 files in `data/raw/wpp/`), `data/interim/`
+(normalized KOSIS tables) and
 `data/processed/health_baseline/` (the standalone output). The workspace is disposable,
 because a build fetches or remakes every file in it.
 
