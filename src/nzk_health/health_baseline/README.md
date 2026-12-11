@@ -40,6 +40,7 @@ the output folder. `docs/health_baseline.md` describes each file.
 | health-P5 (five-year-age-bands-both-sexes) | decided | `tables.py`: `AGE_BANDS` |
 | health-M1 (baseline-mortality-rates-from-kosis) | decided | `tables.py`: `mortality_table` |
 | health-M2 (single-year-mortality-rates) | decided | `tables.py`: `mortality_table` |
+| health-M3 (mortality-after-2024-follows-wpp) | decided | not in the code yet (`tables.py`: `mortality_table`) |
 
 `output.py` copies the Korean CRFs, whose decisions have their home in `reference/`.
 
