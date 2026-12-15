@@ -25,7 +25,7 @@ def test_assign_admin_units_by_code_province_renumbering_city_and_name(
     assert kostat["assigned_by"].tolist() == ["name", "code"]
 
 
-def _population(rows: list[tuple[str, str, int, float]]) -> pd.DataFrame:
+def _population(rows: list[tuple[str | None, str, int, float | None]]) -> pd.DataFrame:
     return pd.DataFrame(
         [
             {
@@ -60,6 +60,39 @@ def test_harmonize_prefers_the_city_row_and_drops_abolished_districts(
     ]
     assert report["abolished_district_years_dropped"] == 1
     assert report["admin_unit_years_summed_from_gu"] == []
+
+
+def test_harmonize_drops_a_district_year_only_when_all_its_values_are_blank_or_zero(
+    crosswalk: pd.DataFrame, admin_units: pd.DataFrame
+) -> None:
+    table = _population(
+        [
+            ("11110", "종로구", 2021, None),  # one blank and one value: both rows stay
+            ("11110", "종로구", 2021, 5.0),
+            ("11110", "종로구", 2022, None),  # blank and zero: abolished
+            ("11110", "종로구", 2022, 0.0),
+            ("11110", "종로구", 2023, -3.0),  # values that cancel out still count
+            ("11110", "종로구", 2023, 3.0),
+        ]
+    )
+    rows, report = harmonize(table, "mois", crosswalk, admin_units, value="population")
+    assert rows["year"].tolist() == [2021, 2021, 2023, 2023]
+    assert rows["population"].tolist()[1:] == [5.0, -3.0, 3.0]
+    assert report["abolished_district_years_dropped"] == 1
+
+
+def test_harmonize_refuses_a_blank_code_with_data_and_drops_an_empty_one(
+    crosswalk: pd.DataFrame, admin_units: pd.DataFrame
+) -> None:
+    # A blank district code is read back from the CSV as missing. With data, the row must
+    # stop harmonize rather than be dropped as an abolished district-year.
+    with_data = _population([(None, "이름없음", 2021, 7.0), ("11110", "종로구", 2021, 5.0)])
+    with pytest.raises(HarmonizationError, match="rows with data whose code is not five digits"):
+        harmonize(with_data, "mois", crosswalk, admin_units, value="population")
+    empty = _population([(None, "이름없음", 2021, 0.0), ("11110", "종로구", 2021, 5.0)])
+    rows, report = harmonize(empty, "mois", crosswalk, admin_units, value="population")
+    assert rows["district_code"].tolist() == ["11110"]
+    assert report["abolished_district_years_dropped"] == 1
 
 
 def test_harmonize_sums_gu_when_the_city_is_not_reported(

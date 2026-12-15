@@ -136,8 +136,12 @@ def harmonize(
     )
     aggregates = sorted(rows.loc[aggregate, "district_code"].unique())
     rows = rows.loc[~aggregate]
-    filled = rows.groupby(["district_code", "year"])[value].transform(
-        lambda values: pd.to_numeric(values, errors="coerce").fillna(0).abs().sum() > 0
+    # A district-year is filled if any of its values is not blank or zero. dropna=False keeps
+    # rows with a blank code or year in a group of their own, so a blank-code row with data
+    # reaches the five-digit check below instead of being dropped as abolished.
+    amount = pd.to_numeric(rows[value], errors="coerce").fillna(0).abs()
+    filled = (
+        amount.groupby([rows["district_code"], rows["year"]], dropna=False).transform("sum") > 0
     )
     empty = rows.loc[~filled, ["district_code", "year"]].drop_duplicates()
     rows = rows.loc[filled]
