@@ -318,10 +318,12 @@ def aggregate_province_population_projection(
         if group is None or (group[1] and group[0] <= closed_top.get(key, -1)):
             continue
         banded = row | {"age_band": age_band_from_group_label(row["age"])}
-        target = grouped.setdefault(
-            tuple(banded[field] for field in key_fields),
-            {field: banded[field] for field in key_fields} | {"population_projected": 0},
-        )
+        band_key = tuple(banded[field] for field in key_fields)
+        if band_key not in grouped:
+            grouped[band_key] = {field: banded[field] for field in key_fields} | {
+                "population_projected": 0
+            }
+        target = grouped[band_key]
         if row["population_projected"] is None or target["population_projected"] is None:
             target["population_projected"] = None
         else:
@@ -358,10 +360,9 @@ def aggregate_age_population(rows: list[dict[str, Any]]) -> list[dict[str, Any]]
         if row["age_band"] is None:
             continue
         key = tuple(row[field] for field in key_fields)
-        target = grouped.setdefault(
-            key,
-            {field: row[field] for field in key_fields} | {"population": 0},
-        )
+        if key not in grouped:
+            grouped[key] = {field: row[field] for field in key_fields} | {"population": 0}
+        target = grouped[key]
         if row["population"] is None or target["population"] is None:
             target["population"] = None
         else:
@@ -386,10 +387,11 @@ def aggregate_age_population_projection(rows: list[dict[str, Any]]) -> list[dict
         if row["age_band"] is None:
             continue
         key = tuple(row[field] for field in key_fields)
-        target = grouped.setdefault(
-            key,
-            {field: row[field] for field in key_fields} | {"population_projected": 0},
-        )
+        if key not in grouped:
+            grouped[key] = {field: row[field] for field in key_fields} | {
+                "population_projected": 0
+            }
+        target = grouped[key]
         if row["population_projected"] is None or target["population_projected"] is None:
             target["population_projected"] = None
         else:
@@ -423,16 +425,14 @@ def aggregate_age_mortality(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if row["age_band"] is None:
             continue
         key = tuple(row[field] for field in key_fields)
-        target = grouped.setdefault(
-            key,
-            {field: row[field] for field in key_fields}
-            | {
+        if key not in grouped:
+            grouped[key] = {field: row[field] for field in key_fields} | {
                 "deaths": 0,
                 "mortality_rate_per_100k": None,
                 "_rate_numerator": 0.0,
                 "_rate_denominator": 0.0,
-            },
-        )
+            }
+        target = grouped[key]
         value = row["value"]
         if row["measure_code"] == "T2":
             if value is None or target["deaths"] is None:

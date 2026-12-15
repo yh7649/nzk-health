@@ -175,3 +175,54 @@ def test_build_reports_a_rejected_key_without_a_traceback(
         cli.main(["build"])
     assert exit_info.value.code == 1
     assert "nzk-health: KOSIS rejected KOSIS_API_KEY" in capsys.readouterr().err
+
+
+def test_age_population_bands_sum_their_ages_in_order_of_first_appearance() -> None:
+    def record(age: int, count: str) -> dict[str, str]:
+        return {
+            "PRD_DE": "2021",
+            "ITM_ID": "T2",
+            "ITM_NM": "총인구수",
+            "C1": "11110",
+            "C1_NM": "종로구",
+            "C2": str(age),
+            "C2_NM": f"{age}세",
+            "DT": count,
+            "UNIT_NM": "명",
+        }
+
+    ages = [(5, "1"), (0, "2"), (6, "3"), (1, "*"), (2, "4")]
+    rows = [scraper.normalize_age_population(record(age, count)) for age, count in ages]
+    bands = scraper.aggregate_age_population(rows)
+    # A band with a suppressed cell stays blank, even when a later age in it has a count.
+    assert [(row["age_band"], row["population"]) for row in bands] == [("5-9", 4), ("0-4", None)]
+
+
+def test_mortality_bands_sum_deaths_and_rebuild_the_rate_from_each_sub_band() -> None:
+    def record(age: str, measure: str, value: str) -> dict[str, str]:
+        return {
+            "PRD_DE": "2021",
+            "C1": "0",
+            "C1_NM": "계",
+            "C2": age,
+            "C2_NM": age,
+            "C3": "11010",
+            "C3_NM": "종로구",
+            "ITM_ID": measure,
+            "ITM_NM": "사망자수" if measure == "T2" else "사망률",
+            "DT": value,
+        }
+
+    records = [
+        record("0세", "T2", "2"),
+        record("0세", "T4", "200.0"),  # 1,000 persons
+        record("1 - 4세", "T2", "3"),
+        record("1 - 4세", "T4", "100.0"),  # 3,000 persons
+        record("5 - 9세", "T2", "-"),
+        record("5 - 9세", "T4", "-"),
+    ]
+    rows = [scraper.normalize_age_mortality(record) for record in records]
+    bands = scraper.aggregate_age_mortality(rows)
+    assert [(row["age_band"], row["deaths"]) for row in bands] == [("0-4", 5), ("5-9", None)]
+    assert bands[0]["mortality_rate_per_100k"] == pytest.approx(5 / 4000 * 100000)
+    assert bands[1]["mortality_rate_per_100k"] is None
