@@ -47,6 +47,30 @@ def test_korea_death_rates_sum_wpp_ages_into_the_packages_bands(tmp_path: Path) 
     assert band.loc[(2025, "80+"), "rate_per_person"] == pytest.approx(21 / 5000)
 
 
+def test_korea_death_rates_do_not_depend_on_the_chunk_size(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    deaths = _wpp_csv(tmp_path / "deaths.csv.gz", "DeathTotal", list(range(0, 101)), 0.001)
+    population = _wpp_csv(tmp_path / "population.csv.gz", "PopTotal", list(range(0, 101, 5)), 1.0)
+    whole = wpp.korea_death_rates(deaths, population)
+    # Seven rows at a time splits Korea's rows, and one chunk holds both countries.
+    monkeypatch.setattr(wpp, "CHUNK_ROWS", 7)
+    pd.testing.assert_frame_equal(wpp.korea_death_rates(deaths, population), whole)
+
+
+def test_wpp_refuses_a_file_without_korea(tmp_path: Path) -> None:
+    columns = ["ISO3_code", "Variant", "Time", "AgeGrpStart", "PopTotal"]
+    header_only = tmp_path / "header_only.csv"
+    pd.DataFrame(columns=columns).to_csv(header_only, index=False)
+    japan_only = tmp_path / "japan_only.csv"
+    pd.DataFrame([["JPN", "Medium", 2024, 0, 1.0]], columns=columns).to_csv(
+        japan_only, index=False
+    )
+    for path in (header_only, japan_only):
+        with pytest.raises(wpp.WppError, match="no rows for KOR"):
+            wpp._korea(path, "PopTotal")
+
+
 def test_wpp_refuses_a_table_that_skips_a_band() -> None:
     table = wpp.read_rates()
     with pytest.raises(wpp.WppError, match="each year and band once"):

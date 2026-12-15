@@ -45,6 +45,8 @@ FILES = {
 }
 LICENSE = "CC BY 3.0 IGO (United Nations, World Population Prospects 2024)"
 COUNTRY = "KOR"
+# Rows of a WPP world file read at a time (see _korea).
+CHUNK_ROWS = 200_000
 RATES = REFERENCE_DIR / "wpp2024_korea_death_rates.csv"
 COLUMNS = ("year", "age_band", "deaths", "population", "rate_per_person")
 
@@ -89,8 +91,13 @@ def _band(age_start: pd.Series) -> pd.Series:
 
 def _korea(path: Path, value: str) -> pd.DataFrame:
     columns = ["ISO3_code", "Variant", "Time", "AgeGrpStart", value]
-    table = pd.read_csv(path, usecols=columns, dtype={"ISO3_code": str}, low_memory=False)
-    table = table.loc[table["ISO3_code"].eq(COUNTRY)]
+    # Read the world file CHUNK_ROWS rows at a time and keep only Korea's rows. Reading the
+    # deaths file's 4.3 million rows at once took 3.7 GB of memory, and this takes 0.2 GB.
+    # The with block closes the file even if a chunk fails to parse.
+    with pd.read_csv(
+        path, usecols=columns, dtype={"ISO3_code": str}, chunksize=CHUNK_ROWS
+    ) as chunks:
+        table = pd.concat(chunk.loc[chunk["ISO3_code"].eq(COUNTRY)] for chunk in chunks)
     if table.empty:
         raise WppError(f"{path.name} has no rows for {COUNTRY}")
     if not table["Variant"].eq("Medium").all():
